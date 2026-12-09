@@ -1279,3 +1279,8 @@ body[data-page="tavoli"] .u-vip-panel { border-radius: var(--rc); background: li
 body[data-page="tavoli"] .u-submit { background: var(--heading); color: #fff; }
 body[data-page="tavoli"] .u-submit:hover { background: #2a2a2e; }
 body[data-page="tavoli"] .u-cal-nav { background: rgba(5,5,7,.07); }
+
+/* Date passate */
+.u-past-btn { display: flex; margin: 32px auto 0; min-height: 48px; padding: 0 28px; font-family: var(--mono); font-size: 12px; text-transform: uppercase; cursor: pointer; border: 0; }
+.u-evp-past { flex-basis: 100%; margin: 0 0 4px; font-size: 11px; text-transform: uppercase; color: var(--muted); }
+.u-season-end { margin: 0; padding: 40px var(--u-pad); font-size: 18px; line-height: 1.45; max-width: 46ch; color: var(--heading); }

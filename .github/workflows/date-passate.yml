@@ -1,0 +1,51 @@
+# Ogni sera alle 19:30 (ora italiana) controlla se qualche serata è finita.
+# Se sì, rigenera le pagine "già scritte" per Google e le mette online (Vercel pubblica da solo).
+# Se nessuna data è cambiata, non fa niente. Si può lanciare anche a mano da GitHub → Actions.
+name: Date passate
+on:
+  schedule:
+    - cron: "30 18 * * *"   # 18:30 UTC = 19:30 in Italia d'inverno
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: date-passate
+  cancel-in-progress: false
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Qualche data è passata?
+        id: stato
+        run: |
+          node tools/stato-date.js > /tmp/stato-nuovo.txt
+          if cmp -s /tmp/stato-nuovo.txt tools/stato-date.txt; then
+            echo "cambiato=no" >> "$GITHUB_OUTPUT"; echo "Nessuna data passata da ieri: niente da fare."
+          else
+            echo "cambiato=si" >> "$GITHUB_OUTPUT"; echo "Date passate da rigenerare:"; diff tools/stato-date.txt /tmp/stato-nuovo.txt || true
+          fi
+      - name: Rigenera le pagine per Google
+        if: steps.stato.outputs.cambiato == 'si'
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          TZ: Europe/Rome
+        run: |
+          mkdir -p /tmp/np && (cd /tmp/np && npm init -y >/dev/null && npm i puppeteer-core@22.15.0 --silent)
+          python3 -I tools/server.py . > /tmp/server.log 2>&1 &
+          for i in $(seq 1 20); do curl -s -o /dev/null http://127.0.0.1:8765/ && break; sleep 1; done
+          NODE_PATH=/tmp/np/node_modules node tools/prerender.js
+          cp /tmp/stato-nuovo.txt tools/stato-date.txt
+      - name: Metti online
+        if: steps.stato.outputs.cambiato == 'si'
+        run: |
+          git config user.name "Disco Pleasure (automatico)"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "Nessuna modifica."; exit 0; }
+          git commit -m "Date passate: pagine aggiornate al $(TZ=Europe/Rome date +%d/%m/%Y)"
+          git push

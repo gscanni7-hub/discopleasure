@@ -38,7 +38,7 @@ Object.assign(HOME.residencies[0], { day: "December 5 – 8", title: "Opening" }
 Object.assign(HOME.residencies[1], { day: "December 26 – January 10", title: "The holidays" });
 Object.assign(HOME.residencies[2], { day: "December 31 · January 1", title: "New Year" });
 Object.assign(HOME.residencies[3], { day: "Until March 14", title: "Weekends" });
-HOME.tickets.forEach((t, i) => { const e = EVENTS.find((x) => x.url === t.href); if (e) Object.assign(t, { day: e.short, title: e.tag ? e.title : (e.lineup[0].area !== "Line-up" ? e.lineup[0].area : e.title) }); });
+HOME.tickets.forEach((t, i) => { const e = EVENTS.find((x) => x.url === t.href); if (e) Object.assign(t, { day: e.short, title: e.tag ? e.title : (e.lineup[0].area !== "Line-up" ? e.lineup[0].area : (e.title === "Disco Pleasure" ? "Après-ski" : e.title)) }); });
 
 // Artisti
 const ARTISTS_EN = {

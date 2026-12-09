@@ -79,7 +79,7 @@ function staticCanonicals() {
 (async () => {
   staticCanonicals();
   if (process.env.ONLY_CANONICAL) return;
-  const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new' });
+  const b = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new', args: process.env.CI ? ['--no-sandbox'] : [] });
   let page;
   const newTab = async () => {
     if (page) await page.close().catch(() => {});

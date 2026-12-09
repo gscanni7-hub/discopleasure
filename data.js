@@ -167,6 +167,20 @@ EVENTS.forEach((e) => { const l = LINEUPS[e.id]; if (l) e.lineup = [{ area: l[0]
 // Nome della data per titoli e Google: nome speciale e/o nome della serata, altrimenti "Après-ski"
 const evParts = (e) => { const p = [e.tag, e.lineup[0] && e.lineup[0].area !== "Line-up" ? e.lineup[0].area : ""].filter(Boolean); return p.length ? p : ["Après-ski"]; };
 const evName = (e) => evParts(e).join(" · ");
+
+/* ---------- Date passate ----------
+   Una serata è "passata" dalle 19:00 (ora italiana) del suo giorno: da quel momento sparisce da home,
+   lista date, calendario tavoli e "Altre date", senza toccare niente. Per provare un altro giorno:
+   aggiungi ?oggi=AAAA-MM-GG all'indirizzo (es. /?oggi=2027-01-11). */
+const NOW = (() => {
+  const prova = new URLSearchParams(location.search).get("oggi");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(prova || "")) return { day: prova, hour: 12 };
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false })
+    .formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, hour: +p.hour % 24 };
+})();
+const isPast = (e) => e.id < NOW.day || (e.id === NOW.day && NOW.hour >= 19);
+const UPCOMING = EVENTS.filter((e) => !isPast(e));
 const eventById = (id) => EVENTS.find((e) => e.id === id) || EVENTS[0];
 const eventByPath = (path) => EVENTS.find((e) => e.url === toIT(path));
 const tableMsg = (e) => T(`Ciao! Vorrei prenotare un tavolo a Disco Pleasure per ${e.long.toLowerCase()}.`, `Hi! I'd like to book a table at Disco Pleasure for ${e.long}.`);
@@ -419,7 +433,14 @@ const HOME = {
     ["2027-01-01", "/img/recap-orablu.jpg"],
     ["2027-01-06", "/img/stage.jpg"],
     ["2027-03-14", "/img/ven-5.jpg"],
-  ].map(([id, img]) => { const e = EVENTS.find((x) => x.id === id); return { id, day: e.short, title: e.tag ? e.title : (LINEUPS[id] ? LINEUPS[id][0] : e.title), img, poster: e.poster || null, href: e.url, tickets: TICKETS[id] || null }; }),
+  ]
+    // solo le date non ancora passate; se ne restano meno di 6, si aggiungono le prossime date normali
+    .filter(([id]) => !isPast(EVENTS.find((x) => x.id === id)))
+    .concat(UPCOMING.map((e) => [e.id, null]))
+    .filter(([id], i, all) => all.findIndex(([x]) => x === id) === i)
+    .slice(0, 6)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([id, img]) => { const e = EVENTS.find((x) => x.id === id); return { id, day: e.short, title: e.tag ? e.title : (LINEUPS[id] ? LINEUPS[id][0] : (e.title === "Disco Pleasure" ? "Après-ski" : e.title)), img, poster: e.poster || null, href: e.url, tickets: TICKETS[id] || null }; }),
 };
 
 

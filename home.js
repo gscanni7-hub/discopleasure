@@ -39,7 +39,7 @@ function renderHome() {
       ? `<img class="u-card-poster" src="${webp(SMALL ? t.poster.replace("/img/", "/img/m/") : t.poster)}" alt="${T("Locandina", "Poster")} ${esc(t.day)}" loading="lazy" decoding="async">`
       : `<span class="seal-card" style="--sb:${bg};--sf:${fg}"><svg class="seal" data-ball="seal" data-speed="${(0.8 + (i % 3) * 0.2).toFixed(1)}" aria-hidden="true"></svg></span>`;
     return uCard({ href: t.href, media, label: t.day, title: t.title, foot: true, tickets: t.tickets }, i);
-  }).join("");
+  }).join("") || `<p class="u-season-end">${T("La stagione 26-27 è finita. Grazie a chi c'era: ci vediamo il prossimo inverno.", "The 26-27 season is over. Thank you for coming: see you next winter.")}</p>`;
 
   // Numerini in apice, come "Residents 2026 ⁰⁹"
   $("#seasonCount").textContent = pad(HOME.residencies.length);

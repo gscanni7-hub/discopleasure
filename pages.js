@@ -13,7 +13,16 @@ const PAGES = {
       $("#rangeNote").innerHTML = T(`${events.length ? `${events.length} date` : "Nessuna data"}${dal ? ` dal ${f(dal)}` : ""}${al ? ` al ${f(al)}` : ""}`, `${events.length ? `${events.length} dates` : "No dates"}${dal ? ` from ${f(dal)}` : ""}${al ? ` to ${f(al)}` : ""}`) + ` · <a href="${L("/apres-ski")}">${T("Mostra tutte", "Show all")}</a>`;
       $("#rangeNote").hidden = false;
     }
-    mountEventGrid($("#evFilters"), $("#evGrid"), { events: events.length ? events : EVENTS });
+    // solo le date non ancora passate; le passate si aprono con un bottone in fondo
+    const next = events.filter((e) => !isPast(e)), past = events.filter(isPast);
+    mountEventGrid($("#evFilters"), $("#evGrid"), { events: next.length ? next : events });
+    if (past.length && next.length) {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "u-btn u-evp-ghost u-past-btn";
+      btn.textContent = T(`Mostra anche le date passate (${past.length})`, `Show past dates too (${past.length})`);
+      btn.addEventListener("click", () => { mountEventGrid($("#evFilters"), $("#evGrid"), { events }); btn.remove(); });
+      $("#evGrid").after(btn);
+    }
   },
 
   /* ---------- PAGINA EVENTO ---------- */
@@ -79,7 +88,17 @@ const PAGES = {
         ${faq(T("Come ci arrivo?", "How do I get there?"), T(`Con gli sci dalla pista Valle delle Gravare, oppure in auto fino all'Aremogna. Tutti i dettagli nella pagina <a href="/come-arrivare">Come arrivare</a>.`, `On skis from the Valle delle Gravare slope, or by car up to Aremogna. All the details on the <a href="/en/getting-here">Getting here</a> page.`))}
         ${faq(T("E se nevica?", "What if it snows?"), T(`Il meteo del giorno è qui sopra. Eventuali cambi di orario li scriviamo nelle <a href="/news">News</a> e sui social la mattina stessa.`, `The day's forecast is above. Any change of hours is posted in the <a href="/en/news">News</a> and on social media the same morning.`))}
       </section>`;
-    mountEventGrid($("#evFilters"), $("#evGrid"), { events: EVENTS.filter((x) => x.phaseKey === e.phaseKey) });
+    const others = UPCOMING.filter((x) => x.id !== e.id).slice(0, 8);
+    if (others.length) mountEventGrid($("#evFilters"), $("#evGrid"), { events: others });
+    else $(".u-evp-more").hidden = true;
+    // data già passata: niente bottone Tickets, avviso e link alla prossima data
+    if (isPast(e)) {
+      const nx = UPCOMING[0];
+      $("#evTickets").remove();
+      const tb = $("#evTables");
+      if (nx) { tb.href = L(nx.url); tb.textContent = `${T("Prossima data", "Next date")}: ${evParts(nx)[0]} · ${nx.short} →`; } else tb.remove();
+      $(".u-evp-actions").insertAdjacentHTML("afterbegin", `<p class="u-mono u-evp-past">${T("Serata conclusa", "This night is over")}</p>`);
+    }
     mountMeteoDay($("#evMeteo"), e.id);
   },
 
@@ -145,7 +164,9 @@ const PAGES = {
     const cal = $("#tableCal"), pick = $("#tableDatePick"), hidden = $("#tableDate"), pickDefault = pick.textContent;
     const MONTHS = T(["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"], ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]);
     const ARROW = (d) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="${d < 0 ? "M10 3 5 8l5 5" : "M6 3l5 5-5 5"}"/></svg>`;
-    const days = new Set(EVENTS.map((e) => e.id)), ids = [...days].sort(), minYM = ids[0].slice(0, 7), maxYM = ids[ids.length - 1].slice(0, 7);
+    const days = new Set(UPCOMING.map((e) => e.id)), ids = [...days].sort();
+    if (!ids.length) { cal.innerHTML = `<p class="u-cal-pick">${T("La stagione è finita: le date del prossimo inverno arrivano presto.", "The season is over: next winter's dates are coming soon.")}</p>`; pick.hidden = true; return; }
+    const minYM = ids[0].slice(0, 7), maxYM = ids[ids.length - 1].slice(0, 7);
     let view = { y: +ids[0].slice(0, 4), m: +ids[0].slice(5, 7) - 1 }, picked = "";
     const ym = () => `${view.y}-${String(view.m + 1).padStart(2, "0")}`;
     const draw = () => {
